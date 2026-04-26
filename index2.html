@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Kertas Gunting Batu - 2 Player Online</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #0f172a;
+    color: white;
+  }
+
+  .container {
+    margin-top: 50px;
+  }
+
+  button {
+    padding: 15px 25px;
+    margin: 10px;
+    font-size: 16px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .p1 { background: #3b82f6; color: white; }
+  .p2 { background: #ef4444; color: white; }
+  .reset { background: #22c55e; color: white; }
+
+  /* 🔥 TAMBAHAN BARU DI SINI */
+  button {
+    font-weight: bold;
+    transition: 0.2s;
+  }
+
+  button:hover {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+</style>
+</head>
+<body>
+
+<h1>Kertas ✋ Gunting ✌ Batu ✊</h1>
+<h2>2 Player (2 Device)</h2>
+
+<div class="container">
+
+  <h3>Pilih:</h3>
+    <button class="p1" id="batu">✊ Batu</button>
+    <button class="p1" id="gunting">✌️ Gunting</button>
+    <button class="p1" id="kertas">✋ Kertas</button>
+  <h2 id="hasil">Menunggu pemain...</h2>
+
+  <button class="reset" onclick="resetGame()">Reset</button>
+</div>
+
+<script>
+console.log("JS NYALA");
+
+// ================= FIREBASE =================
+const firebaseConfig = {
+  apiKey: "AIzaSyA-Xow5YTKk6zvFEgXrfUNNhoRa__5S0HE",
+  authDomain: "kertasgunting-637d5.firebaseapp.com",
+  databaseURL: "https://kertasgunting-637d5-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "kertasgunting-637d5",
+  storageBucket: "kertasgunting-637d5.firebasestorage.app",
+  messagingSenderId: "1031404462704",
+  appId: "1:1031404462704:web:ce21586fa7329a98c30ab5",
+  measurementId: "G-JF9JQV054P"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database().ref("game/kgb");
+
+// ================= PLAYER =================
+let player = /Mobi|Android/i.test(navigator.userAgent) ? 2 : 1;
+
+document.getElementById("hasil").innerText =
+  "Kamu Player " + player + " | Menunggu lawan...";
+
+// ================= BUTTON =================
+document.getElementById("batu").onclick = () => pilih("batu");
+document.getElementById("gunting").onclick = () => pilih("gunting");
+document.getElementById("kertas").onclick = () => pilih("kertas");
+
+// ================= SCORE =================
+let score1 = 0;
+let score2 = 0;
+let lock = false; // 🔥 anti spam winner
+
+// ================= EMOJI =================
+function emoji(p) {
+  if (p === "batu") return "✊";
+  if (p === "gunting") return "✌️";
+  if (p === "kertas") return "✋";  
+}
+
+// ================= GAME =================
+function pilih(pilihan) {
+  db.child("p" + player).set(pilihan);
+}
+
+// ================= RESET ROUND =================
+function resetRound() {
+  db.set({});
+  lock = false;
+}
+
+// ================= WIN CHECK =================
+function cekWinner(p1, p2) {
+  if (p1 === p2) return "Seri";
+
+  if (
+    (p1 === "batu" && p2 === "gunting") ||
+    (p1 === "gunting" && p2 === "kertas") ||
+    (p1 === "kertas" && p2 === "batu")
+  ) return "P1";
+
+  return "P2";
+}
+
+// ================= LISTENER =================
+db.on("value", snap => {
+  const data = snap.val() || {};
+  const p1 = data.p1;
+  const p2 = data.p2;
+
+  if (!p1 || !p2) {
+    document.getElementById("hasil").innerHTML =
+      "Menunggu lawan...";
+    return;
+  }
+
+  // 🔥 CEGAH HIT BERULANG
+  if (lock) return;
+
+  lock = true;
+
+  const winner = cekWinner(p1, p2);
+
+  let text = "";
+
+  if (winner === "Seri") {
+    text = `🤝 SERI! ${emoji(p1)} vs ${emoji(p2)}`;
+  }
+
+  if (winner === "P1") {
+    score1++;
+    text = `🏆 Player 1 MENANG! ${emoji(p1)} vs ${emoji(p2)}`;
+  }
+
+  if (winner === "P2") {
+    score2++;
+    text = `🏆 Player 2 MENANG! ${emoji(p1)} vs ${emoji(p2)}`;
+  }
+
+  document.getElementById("hasil").innerHTML =
+    text +
+    `<br><br>📊 Score: P1 ${score1} - ${score2} P2`;
+
+  // ================= AUTO RESET ROUND =================
+  setTimeout(() => {
+    resetRound();
+  }, 1500);
+
+  // ================= AUTO RESET GAME =================
+  if (score1 >= 5 || score2 >= 5) {
+    setTimeout(() => {
+      alert("🎉 GAME SELESAI!");
+
+      score1 = 0;
+      score2 = 0;
+
+      resetRound();
+    }, 2000);
+  }
+});
+</script>
+
+</body>
+</html>
